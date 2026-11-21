@@ -15,7 +15,14 @@ Arbeite immer in einer lokalen Testinstanz, nie direkt auf einem Produktivsystem
 
 ## 2. Installieren
 
-Du hast zwei Möglichkeiten.
+Das Repository ist privat. Nach dem Webinar bekommst du eine Einladung zu deinem GitHub-Account. Nimm sie an und lade die Sammlung herunter:
+
+```bash
+git clone https://github.com/wwagner-net/typo3-skills-webinar.git
+cd typo3-skills-webinar
+```
+
+Danach hast du zwei Möglichkeiten.
 
 **Für dich persönlich (alle Projekte):** Die Skills landen in `~/.claude/skills/`.
 
