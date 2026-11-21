@@ -1,0 +1,4 @@
+interface:
+  display_name: "TYPO3 Renovate Troubleshooting"
+  short_description: "Find why Renovate opens no PR and fix it across all repositories"
+  default_prompt: "Use $typo3-renovate-troubleshooting to find why Renovate opens no PR in this repository and fix it."

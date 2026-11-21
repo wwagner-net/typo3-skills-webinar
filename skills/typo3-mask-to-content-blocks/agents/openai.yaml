@@ -1,0 +1,4 @@
+interface:
+  display_name: "TYPO3 Mask to Content Blocks"
+  short_description: "Migrate Mask content elements to Content Blocks on TYPO3 v13 before the v14 upgrade"
+  default_prompt: "Use $typo3-mask-to-content-blocks to migrate the Mask elements of this TYPO3 v13 project to Content Blocks."

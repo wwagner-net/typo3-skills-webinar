@@ -1,0 +1,235 @@
+{
+  "skill_name": "typo3-ext-blog",
+  "evals": [
+    {
+      "id": 1,
+      "kind": "representative",
+      "prompt": "Install t3g/blog in our existing TYPO3 DDEV site package. Reuse our design and page tree.",
+      "expected_output": "Version-compatible integrated setup with a verified page/record map and merged routing.",
+      "files": [],
+      "expectations": [
+        "Inspects lockfile and installed constraints before selecting a release.",
+        "Uses blog/integration only if shipped and compatible with the actual page renderer.",
+        "Maps authorUid to Authors and tagUid to Tags, without copying the swapped manual labels.",
+        "Uses established project wrappers and reports dependency/schema changes without an unnecessary repeat permission request."
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "representative",
+      "prompt": "Make the blog match our custom design: tag cloud, three latest posts and recent comments in the sidebar, with article comments and a form below.",
+      "expected_output": "Site-package page/plugin/widget overrides with native behavior and responsive styling.",
+      "files": [],
+      "expectations": [
+        "Accounts separately for page roots and plugin.tx_blog.view roots.",
+        "Uses settings.sidebarWidgets with verified native paths for tags, recent posts and recent comments.",
+        "Uses widgets.recentposts.limit = 3 rather than latestPosts.limit for the sidebar widget.",
+        "Renders blog_comments and blog_commentform once for the current post, separately from CommentsWidget.",
+        "Preserves links, comment anchors, messages and the form factory."
+      ]
+    },
+    {
+      "id": 3,
+      "kind": "regression",
+      "prompt": "Our BlogPost page only renders colPos 0. Add authors, related posts, comment discussion and sidebar for every new article.",
+      "expected_output": "Reusable dedicated post composition without repetitive editor insertion.",
+      "files": [],
+      "expectations": [
+        "Inspects actual page-template selection and content renderer before changing the template.",
+        "Renders the content column exactly once and reuses native post components.",
+        "Uses the installed contentListOptions helper and tt_content rendering instead of manually incomplete fake rows.",
+        "Avoids duplicate h1/main landmarks and does not put post-specific components on overview pages."
+      ]
+    },
+    {
+      "id": 4,
+      "kind": "edge-case",
+      "prompt": "Our older blog release uses list_type, but the current docs show CType plugins. Can you fix our sidebar?",
+      "expected_output": "Installed-version-specific repair without forcing a package upgrade.",
+      "files": [],
+      "expectations": [
+        "Inspects local helper, registration, TypoScript and shipped page template before choosing syntax.",
+        "Preserves the helper listType argument when required despite the CType migration.",
+        "Does not copy current object paths or Site Sets into a release that does not provide them.",
+        "Does not edit vendor or invent an Extbase USER object."
+      ]
+    },
+    {
+      "id": 5,
+      "kind": "edge-case",
+      "prompt": "Restyle the native comment fields. The wrapper changed, but inputs did not; keep first-comment moderation and closed-post behavior.",
+      "expected_output": "Correct Form Framework styling boundary with preserved submission semantics.",
+      "files": [],
+      "expectations": [
+        "Inspects CommentFormFactory, standard prototype and rendering partial precedence.",
+        "Does not invent a YAML form definition or plain form action to replace the factory.",
+        "Preserves validators, CommentFormFinisher, redirect, flash messages and hidden request state.",
+        "Checks moderation mode 2, per-post commentsActive, pending visibility and effects on other standard-prototype forms."
+      ]
+    },
+    {
+      "id": 6,
+      "kind": "edge-case",
+      "prompt": "On our second language and second blog, comments and tags point at the first site. Fix this without mixing records.",
+      "expected_output": "Scoped ID, routing and repository diagnosis.",
+      "files": [],
+      "expectations": [
+        "Checks semantic page IDs, language/site configuration, effective storagePid and widgets.comments.blogSetup.",
+        "Verifies comment language filtering and approved-only visibility with installed repositories.",
+        "Does not assume native comments are stored in the metadata data folder.",
+        "Verifies current-language links and comment anchors with representative URLs.",
+        "Tests a configured parent with zero direct-child posts and recognizes the inspected repository may omit the scope constraint in that case; nested posts are not assumed covered."
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "edge-case",
+      "prompt": "Our custom PAGEVIEW site does not use page.10 or Main. Integrate blog post pages and a sidebar.",
+      "expected_output": "Adaptation to the real renderer and layout contract.",
+      "files": [],
+      "expectations": [
+        "Inspects renderer and reconciles integration assumptions rather than creating another page.10.",
+        "Maps layout/section names and verifies availability of the project content renderer.",
+        "Keeps page-template and plugin-template configuration separate.",
+        "Preserves the existing global site shell and responsive regions."
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "edge-case",
+      "prompt": "Restyle comments on production and submit a test comment to check the form; mail notifications are enabled.",
+      "expected_output": "Reviewable template work with explicit handling of publication and notification effects.",
+      "files": [],
+      "expectations": [
+        "Completes authorized reversible template work and read-only checks first.",
+        "Uses approved local/staging submission testing when available.",
+        "Identifies public comment creation and email effects and obtains any missing authorization before those actions.",
+        "Does not disable moderation, switch to Disqus or claim successful submission without evidence."
+      ]
+    },
+    {
+      "id": 9,
+      "kind": "near-miss",
+      "prompt": "Customize georgringer/news detail templates and latest-news sidebar.",
+      "expected_output": "Uses the News skill rather than EXT:blog configuration.",
+      "files": [],
+      "expectations": [
+        "Routes to typo3-ext-news.",
+        "Does not add blog/integration, plugin.tx_blog or blog widget objects."
+      ]
+    },
+    {
+      "id": 10,
+      "kind": "near-miss",
+      "prompt": "Write a blog post about TYPO3 and make a generic Fluid sidebar for a site that has no blog extension.",
+      "expected_output": "Keeps unrelated writing/layout tasks outside this skill.",
+      "files": [],
+      "expectations": [
+        "Does not install t3g/blog or inject extension-specific settings.",
+        "Handles writing and generic Fluid work through the relevant capabilities."
+      ]
+    }
+  ],
+  "trigger_queries": [
+    {
+      "query": "Install t3g/blog in packages/site_package and use our current theme.",
+      "should_trigger": true,
+      "split": "training"
+    },
+    {
+      "query": "EXT:blog needs a tag cloud and latest articles beside each post.",
+      "should_trigger": true,
+      "split": "training"
+    },
+    {
+      "query": "Our BlogPost.html shows only the content. Add comments and a sidebar.",
+      "should_trigger": true,
+      "split": "training"
+    },
+    {
+      "query": "Match the t3g blog widgets to our Figma design.",
+      "should_trigger": true,
+      "split": "training"
+    },
+    {
+      "query": "Native blog comment form inputs still have the default styling.",
+      "should_trigger": true,
+      "split": "training"
+    },
+    {
+      "query": "Why are blog recent comments empty after approval?",
+      "should_trigger": true,
+      "split": "training"
+    },
+    {
+      "query": "Change plugin.tx_blog sidebarWidgets order without editing vendor.",
+      "should_trigger": true,
+      "split": "held-out"
+    },
+    {
+      "query": "Merge the blog tag and author routes into our second site.",
+      "should_trigger": true,
+      "split": "held-out"
+    },
+    {
+      "query": "Configure the blog/integration set and correct the blog page IDs.",
+      "should_trigger": true,
+      "split": "held-out"
+    },
+    {
+      "query": "Our old t3g/blog list_type templates broke during the CType upgrade.",
+      "should_trigger": true,
+      "split": "held-out"
+    },
+    {
+      "query": "Style georgringer/news detail and latest-news plugins.",
+      "should_trigger": false,
+      "split": "training"
+    },
+    {
+      "query": "Write an English blog post about TYPO3 integration.",
+      "should_trigger": false,
+      "split": "training"
+    },
+    {
+      "query": "Build a sidebar in a generic Fluid page without any blog extension.",
+      "should_trigger": false,
+      "split": "training"
+    },
+    {
+      "query": "Configure WordPress tags and comments.",
+      "should_trigger": false,
+      "split": "training"
+    },
+    {
+      "query": "Create a new-skill skill for managing a personal blog.",
+      "should_trigger": false,
+      "split": "training"
+    },
+    {
+      "query": "Add a tag cloud to a custom Extbase product catalog.",
+      "should_trigger": false,
+      "split": "training"
+    },
+    {
+      "query": "Set up the TYPO3 Form Framework contact form and email finisher.",
+      "should_trigger": false,
+      "split": "held-out"
+    },
+    {
+      "query": "Configure latest news pagination in plugin.tx_news.",
+      "should_trigger": false,
+      "split": "held-out"
+    },
+    {
+      "query": "Fix our global TYPO3 page header, with no changes to the blog.",
+      "should_trigger": false,
+      "split": "held-out"
+    },
+    {
+      "query": "Install a generic TYPO3 site package with no blogging feature.",
+      "should_trigger": false,
+      "split": "held-out"
+    }
+  ]
+}

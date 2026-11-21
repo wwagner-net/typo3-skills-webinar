@@ -1,0 +1,151 @@
+{
+  "skill_name": "typo3-form-yaml",
+  "evals": [
+    {
+      "id": "versioned-contact-form",
+      "kind": "representative",
+      "prompt": "Create a versioned contact form for our TYPO3 14.2 site package and let editors update its YAML definition.",
+      "expected_output": "A form-set and extension-path YAML implementation that keeps framework configuration and the form definition in the owning site package.",
+      "files": [
+        "composer.json",
+        "packages/site_package/Configuration/Form/",
+        "packages/site_package/Resources/Private/Forms/"
+      ],
+      "expectations": [
+        "Confirms the exact TYPO3 minor version before selecting auto-discovery.",
+        "Uses Configuration/Form for framework setup and Resources/Private/Forms for the versioned definition.",
+        "Includes browser and validation checks after authorized asset/cache changes."
+      ]
+    },
+    {
+      "id": "form-security-bw-captcha",
+      "kind": "representative",
+      "prompt": "Protect our TYPO3 v14 EXT:form contact form with honeypots, Content Security Policy headers, and blueways/bw-captcha.",
+      "expected_output": "A complete security setup with honeypot renderingOptions, CSP site configuration with media-src blob: and form-action 'self', and blueways/bw-captcha Site Set activation and Captcha renderable element.",
+      "files": [
+        "composer.json",
+        "config/sites/main/config.yaml",
+        "config/sites/main/csp.yaml",
+        "packages/site_package/Resources/Private/Forms/contact.form.yaml"
+      ],
+      "expectations": [
+        "Configures or verifies the built-in honeypot anti-spam setting in form renderingOptions.",
+        "Includes blueways/bw-captcha via Composer and Site Set dependencies.",
+        "Adds a Captcha element with autocomplete off and NotEmpty validator to the form definition.",
+        "Addresses CSP requirements for form-action 'self', audio media-src blob:, and connect-src 'self'."
+      ]
+    },
+    {
+      "id": "form-multistep-dynamic-attendees",
+      "kind": "representative",
+      "prompt": "Build a multi-step event registration form where Step 1 asks for the attendee count (1-3 people), and Step 2 conditionally requests name and email for each person based on that selection.",
+      "expected_output": "A multi-page .form.yaml definition with Page elements, SingleSelect attendee count, conditional Fieldsets using variants with Expression Language condition checks (formValues['attendeeCount']), and renderingOptions.enabled toggles.",
+      "files": [
+        "packages/site_package/Resources/Private/Forms/event-registration.form.yaml"
+      ],
+      "expectations": [
+        "Structures the form across multiple Page renderables with previous and next button labels.",
+        "Uses variants with Expression Language condition syntax checking formValues['attendeeCount'].",
+        "Sets renderingOptions.enabled: false by default on conditional attendee fieldsets and enables them when the condition matches.",
+        "Explains that disabled elements skip validation so unselected attendees do not trigger required field errors."
+      ]
+    },
+    {
+      "id": "form-localization-xlf",
+      "kind": "representative",
+      "prompt": "Translate our TYPO3 contact form into German using XLF files and register the translation files in our site package.",
+      "expected_output": "A translation setup with translationFiles registered in Form YAML, locallang.xlf (default), and de.locallang.xlf (German) following the Form translation key chain.",
+      "files": [
+        "packages/site_package/Configuration/Form/SiteForms/config.yaml",
+        "packages/site_package/Resources/Private/Language/Form/locallang.xlf",
+        "packages/site_package/Resources/Private/Language/Form/de.locallang.xlf"
+      ],
+      "expectations": [
+        "Registers translationFiles in renderingOptions.translation.translationFiles.",
+        "Uses canonical translation keys following <formIdentifier>.element.<elementIdentifier>.properties.<property>.",
+        "Provides valid XLF 1.2 files for default (source) and German (target) languages."
+      ]
+    },
+    {
+      "id": "form-email-customization",
+      "kind": "representative",
+      "prompt": "Customize the confirmation email sent to users by our TYPO3 contact form with our brand layout and embed our logo.svg file reliably.",
+      "expected_output": "An EmailToSender finisher configuration with custom templateRootPaths, paired .fluid.html and .fluid.txt templates, and on-the-fly rasterization of logo.svg to PNG using f:image.",
+      "files": [
+        "packages/site_package/Resources/Private/Forms/contact.form.yaml",
+        "packages/site_package/Resources/Private/Templates/Form/Finishers/Email/Confirmation.fluid.html",
+        "packages/site_package/Resources/Private/Templates/Form/Finishers/Email/Confirmation.fluid.txt",
+        "packages/site_package/Resources/Private/Layouts/Form/Finishers/Email/BrandEmail.fluid.html"
+      ],
+      "expectations": [
+        "Configures templateRootPaths and templateName on EmailToSender or EmailToReceiver.",
+        "Provides paired HTML and plain-text email templates using table layout and inline CSS.",
+        "Uses f:image with fileExtension='png' and absolute='1' (or explicit Outlook conditional fallback) to ensure the SVG renders across all email clients including Outlook and Gmail.",
+        "Specifies explicit HTML width and height attributes and display block styles on email images."
+      ]
+    },
+    {
+      "id": "form-styling-bootstrap-tailwind-stylex",
+      "kind": "edge-case",
+      "prompt": "Style our TYPO3 Form YAML definitions for a project using Tailwind CSS and skom/stylex-connector.",
+      "expected_output": "A styling configuration demonstrating how Tailwind scans Form YAML directories for utility classes, and how skom/stylex-connector overrides form partials with the stylex:class ViewHelper.",
+      "files": [
+        "packages/site_package/Configuration/Form/",
+        "packages/site_package/Resources/Private/Partials/Form/",
+        "packages/site_package/Resources/Private/Frontend/Styles/Form.stylex.js",
+        "vite.config.js"
+      ],
+      "expectations": [
+        "Explains that Tailwind requires @source or content scan entries pointing to the Form YAML directories to compile utility classes.",
+        "Provides a Fluid partial override pattern using {stylex:class(styles: '...')} because Form YAML cannot evaluate StyleX ViewHelpers directly at YAML parse time.",
+        "Mentions useCSSLayers: false when StyleX coexists with Bootstrap Package."
+      ]
+    },
+    {
+      "id": "legacy-minor-version",
+      "kind": "edge-case",
+      "prompt": "Our TYPO3 14.1 project needs its first versioned EXT:form YAML file and a custom frontend partial.",
+      "expected_output": "The response selects the documented legacy frontend/backend YAML registration rather than claiming v14.2 form-set auto-discovery.",
+      "files": [
+        "composer.lock",
+        "packages/site_package/Configuration/"
+      ],
+      "expectations": [
+        "Uses installed-version evidence to choose the registration path.",
+        "Keeps the template override scope limited to the required markup change.",
+        "Does not silently migrate forms to database storage."
+      ]
+    },
+    {
+      "id": "upgrade-filemount-form",
+      "kind": "representative",
+      "prompt": "We just upgraded to TYPO3 14.3. Our contact form still lives in fileadmin/form_definitions and the site CSS styles it via form#contact-2171. Migrate it to the database and fix whatever breaks.",
+      "expected_output": "A snapshot, a dry-run and a form:definition:transfer --move run that keeps the identifier, followed by CSS adjusted to the v14 markup and a before/after comparison.",
+      "files": [
+        "public/fileadmin/form_definitions/contact.form.yaml",
+        "packages/site_package/Resources/Public/Css/style.css"
+      ],
+      "expectations": [
+        "Takes a database snapshot and runs --dry-run before the transfer.",
+        "Uses --move (or explains why) so the identifier does not become contact_1 and the form ID contact-2171 stays stable.",
+        "Compares the stored configuration with the YAML file and diffs the rendered form HTML against a baseline.",
+        "Maps the old legacy-template selectors (.form-group, .form-check .form-checkbox) to the v14 markup (.form-element ... mb-3, .form-check-input) and checks checkbox contrast.",
+        "Checks for TypoScript yamlConfigurations registration and third-party elements relying on templateVariant.",
+        "Notes that the old YAML file on other environments must be removed after the database is deployed."
+      ]
+    },
+    {
+      "id": "extbase-near-miss",
+      "kind": "near-miss",
+      "prompt": "Add validation to my Extbase controller action and render its Fluid form.",
+      "expected_output": "The response identifies an Extbase form as outside the EXT:form YAML capability boundary.",
+      "files": [
+        "Classes/Controller/RegistrationController.php"
+      ],
+      "expectations": [
+        "Does not propose EXT:form YAML or form-editor configuration for an Extbase form.",
+        "States the boundary and directs the work to the project's Extbase implementation."
+      ]
+    }
+  ]
+}

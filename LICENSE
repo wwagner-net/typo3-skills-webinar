@@ -1,0 +1,26 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+All skills in this collection are licensed under the Creative Commons
+Attribution 4.0 International License.
+
+Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+Summary:         https://creativecommons.org/licenses/by/4.0/
+
+You are free to share and adapt the material for any purpose, including
+commercially, as long as you give appropriate credit, provide a link to the
+licence, and indicate if changes were made.
+
+Attribution
+-----------
+
+Many skills are based on the TYPO3 agent skills by Sven Kalbhenn (skom),
+published under CC BY 4.0:
+
+- https://github.com/Starraider/ai-typo3-integrator-plugin
+- https://github.com/Starraider/ai-typo3-extension-developer-plugin
+- https://github.com/Starraider/ai-typo3-migrator-plugin
+
+Wolfgang Wagner (https://wwagner.net) adapted and extended several of these
+skills and added his own. The README lists which skills are upstream,
+upstream with local changes, or his own. When you adapt a skill, keep these
+credits and note your own changes.

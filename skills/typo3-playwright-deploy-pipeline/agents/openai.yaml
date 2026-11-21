@@ -1,0 +1,4 @@
+interface:
+  display_name: "TYPO3 Playwright Deploy Pipeline"
+  short_description: "Testing stage with Playwright, rollback and safe Renovate automerge"
+  default_prompt: "Use $typo3-playwright-deploy-pipeline to add a testing stage with Playwright smoke tests before production to this project."

@@ -1,0 +1,8 @@
+{
+  "skill_name": "typo3-content-blocks",
+  "evals": [
+    {"id": 1, "kind": "representative", "prompt": "Create a teaser-card Content Block with reusable header, image, text, and frontend/backend templates.", "expected_output": "A correctly placed ContentElements block with explicit field, label, template, and validation steps.", "files": [], "expectations": ["Uses the existing site-package conventions and ContentBlocks directory", "Includes a lint and cache/setup verification step"]},
+    {"id": 2, "kind": "edge-case", "prompt": "Fix a content-blocks:lint JSON-pointer error without changing unrelated fields.", "expected_output": "A focused schema diagnosis and safe revalidation plan.", "files": [], "expectations": ["Explains how the pointer identifies the affected YAML", "Does not recommend regex editing of structured YAML"]},
+    {"id": 3, "kind": "near-miss", "prompt": "Design our entire custom TCA extension and database schema.", "expected_output": "A scope boundary and a Content Blocks-specific alternative if applicable.", "files": [], "expectations": ["Does not claim ownership of unrelated extension architecture"]}
+  ]
+}

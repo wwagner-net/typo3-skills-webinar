@@ -1,0 +1,4 @@
+interface:
+  display_name: "TYPO3 Autotranslate"
+  short_description: "Configure and troubleshoot EXT:autotranslate (DeepL), incl. IRRE/Collection child tables"
+  default_prompt: "Use $typo3-ext-autotranslate to audit the autotranslate configuration of this TYPO3 project."

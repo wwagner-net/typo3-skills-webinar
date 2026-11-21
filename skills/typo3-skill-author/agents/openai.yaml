@@ -1,0 +1,4 @@
+interface:
+  display_name: "TYPO3 Skill Author"
+  short_description: "Create verified TYPO3 skills that match upstream conventions"
+  default_prompt: "Use $typo3-skill-author to create a new TYPO3 skill with verified sources, evals and a practical test."

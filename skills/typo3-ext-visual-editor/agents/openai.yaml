@@ -1,0 +1,4 @@
+interface:
+  display_name: "TYPO3 Visual Editor"
+  short_description: "Integrate EXT:visual_editor into a TYPO3 v14 site package with identical visitor output"
+  default_prompt: "Use $typo3-ext-visual-editor to make this TYPO3 v14 site editable in the visual editor."

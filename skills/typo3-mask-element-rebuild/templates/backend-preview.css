@@ -1,0 +1,76 @@
+/*
+ * Backend preview skeleton for a rebuilt Mask element.
+ * Replace "foo" with the element name. Colours come from the TYPO3 backend
+ * design tokens, so light and dark mode follow the backend colour scheme;
+ * light-dark() is only a fallback for missing tokens.
+ * Include it from templates/backend-preview.fluid.html:
+ *   <f:asset.css identifier="content-block-vendor-foo-be" href="{cb:assetPath()}/backend-preview.css"/>
+ */
+
+.cb-foo-preview {
+    --foo-preview-text-color: var(--typo3-text-color-base, light-dark(#1a1a1a, #f2f2f2));
+    --foo-preview-muted-color: var(--typo3-text-color-variant, light-dark(#666, #a6a6a6));
+    --foo-preview-border-color: var(--typo3-component-border-color, light-dark(#d7d7d7, #3d3d3d));
+    --foo-preview-card-bg: var(--typo3-surface-container-low, light-dark(#f7f7f7, #262626));
+    --foo-preview-stage-bg: light-dark(#e3e3e3, #1a1a1a);
+    --foo-preview-radius: var(--typo3-component-border-radius, 4px);
+    --foo-preview-warning-color: var(--typo3-state-warning-color, light-dark(#8a5a00, #ffcc66));
+    --foo-preview-warning-bg: var(--typo3-state-warning-bg, light-dark(#fff4d6, #3d3000));
+
+    color: var(--foo-preview-text-color);
+}
+
+.cb-foo-preview__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+}
+
+.cb-foo-preview__item {
+    overflow: hidden;
+    background: var(--foo-preview-card-bg);
+    border: 1px solid var(--foo-preview-border-color);
+    border-radius: var(--foo-preview-radius);
+}
+
+.cb-foo-preview__item--hidden {
+    opacity: 0.5;
+}
+
+.cb-foo-preview__stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--foo-preview-stage-bg);
+}
+
+/* Two classes: the backend has img rules (height: auto) that beat a single class */
+.cb-foo-preview .cb-foo-preview__media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cb-foo-preview__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0.625rem 0.625rem;
+    font-size: 0.75rem;
+}
+
+.cb-foo-preview__hint {
+    color: var(--foo-preview-muted-color);
+}
+
+.cb-foo-preview__warning {
+    padding: 0.25rem 0.5rem;
+    color: var(--foo-preview-warning-color);
+    background: var(--foo-preview-warning-bg);
+    border-radius: var(--foo-preview-radius);
+}

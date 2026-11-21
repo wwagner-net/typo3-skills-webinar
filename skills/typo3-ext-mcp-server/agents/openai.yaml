@@ -1,0 +1,4 @@
+interface:
+  display_name: "TYPO3 MCP Server"
+  short_description: "Set up hn/typo3-mcp-server locally and on Apache hosting and connect AI clients"
+  default_prompt: "Use $typo3-ext-mcp-server to install and connect the TYPO3 MCP server in this project."

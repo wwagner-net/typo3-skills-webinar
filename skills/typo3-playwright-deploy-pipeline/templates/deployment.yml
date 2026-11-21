@@ -1,0 +1,417 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+# Serialisiert den kompletten Deploy-Workflow: ohne diese Gruppe können zwei
+# Runs (z.B. durch schnell aufeinanderfolgende Renovate-Merges) parallel durch
+# deploy-testing/playwright-tests laufen und sich in deploy-production in der
+# falschen Reihenfolge überholen - der ältere Commit würde dann den neueren
+# auf Production überschreiben. cancel-in-progress bleibt false, damit ein
+# laufender Deploy oder Rollback nie mitten im Vorgang abgebrochen wird;
+# nachfolgende Runs warten stattdessen in der Warteschlange (push-Reihenfolge).
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Central URL configuration - keep in sync with playwright.config.ts
+  TESTING_URL: https://testing.example.org
+  PRODUCTION_URL: https://example.org
+
+jobs:
+  deploy-testing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install PHP and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'  # ADJUST: production PHP version
+          extensions: mbstring, intl
+
+      - name: Install Deployer
+        run: |
+          composer global require deployer/deployer:^8
+          export PATH="$HOME/.composer/vendor/bin:$PATH"
+
+      - name: SSH-Agent starten und Schlüssel hinzufügen
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: SSH konfigurieren
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: auth.json aus Secret schreiben
+        run: echo '${{ secrets.COMPOSER_AUTH_JSON }}' > auth.json
+
+      - name: Abhängigkeiten installieren
+        run: |
+          composer install --no-dev --no-ansi --no-interaction --no-scripts --prefer-dist --ignore-platform-reqs
+
+      - name: Deployment auf Testing-Environment
+        run: |
+          dep deploy testing -vvv
+
+  playwright-tests:
+    runs-on: ubuntu-24.04
+    needs: deploy-testing
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Browser-Binaries pro Playwright-Version cachen; bei einem Cache-Treffer
+      # fehlen nur die System-Pakete, die install-deps nachinstalliert.
+      - name: Playwright-Version ermitteln
+        id: playwright-version
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Playwright-Browser cachen
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.ImageOS }}-${{ steps.playwright-version.outputs.version }}-chromium
+
+      - name: Install Playwright Browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Playwright System Dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Wait for deployment
+        run: |
+          echo "Warte auf Deployment-Verfügbarkeit..."
+          sleep 10
+
+          # Extended health check with HTTP Basic Auth (if needed)
+          ready=false
+          for i in {1..20}; do
+            if curl -f -s -u "${{ secrets.HTTP_AUTH_USER }}:${{ secrets.HTTP_AUTH_PASS }}" "${{ env.TESTING_URL }}" > /dev/null; then
+              echo "Testing-Environment ist verfügbar"
+              # Check for TYPO3-specific content
+              if curl -s -u "${{ secrets.HTTP_AUTH_USER }}:${{ secrets.HTTP_AUTH_PASS }}" "${{ env.TESTING_URL }}" | grep -q "typo3"; then
+                echo "TYPO3 ist vollständig geladen"
+                ready=true
+                break
+              fi
+            fi
+            echo "Warte auf Testing-Environment... Versuch $i/20"
+            sleep 15
+          done
+
+          if [ "$ready" != "true" ]; then
+            echo "::error::Testing-Environment war nach 20 Versuchen nicht erreichbar."
+            exit 1
+          fi
+
+      - name: Run Playwright tests
+        run: |
+          npx playwright test tests/e2e/smoke.spec.ts --timeout=30000
+        env:
+          BASE_URL: ${{ env.TESTING_URL }}
+          HTTP_AUTH_USER: ${{ secrets.HTTP_AUTH_USER }}
+          HTTP_AUTH_PASS: ${{ secrets.HTTP_AUTH_PASS }}
+          CI: true
+
+      - name: Upload Playwright Report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+
+  notify-testing-failure:
+    runs-on: ubuntu-24.04
+    needs: [deploy-testing, playwright-tests]
+    timeout-minutes: 5
+    # Gleiche Absicherung wie bei rollback-on-failure: failure() hebt das implizite
+    # success()-Gate auf, die Klammer scoped auf die tatsächlichen Testing-Jobs. Ohne
+    # eigene Benachrichtigung hier bleibt main nach einem gescheiterten Testing-Deploy
+    # (z.B. durch einen automerged Renovate-Patch) unbemerkt kaputt stehen - jeder
+    # weitere Push schlägt an derselben Stelle fehl, bevor Production je erreicht wird.
+    # Ein überschrittenes timeout-minutes meldet GitHub als "cancelled", nicht als
+    # "failure" - deshalb zählen hängende Jobs (cancelled()) hier ebenfalls.
+    if: (failure() || cancelled()) && (contains(fromJSON('["failure", "cancelled"]'), needs.deploy-testing.result) || contains(fromJSON('["failure", "cancelled"]'), needs.playwright-tests.result))
+    steps:
+      - name: Slack-Benachrichtigung
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "SLACK_WEBHOOK_URL ist nicht gesetzt - überspringe Benachrichtigung."
+            exit 0
+          fi
+
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          COMMIT_URL="${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
+          REPO_NAME="${{ github.event.repository.name }}"
+
+          curl -s -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"$REPO_NAME Deploy-Bot\",\"icon_emoji\":\":warning:\",\"text\":\"*[$REPO_NAME] Testing-Deployment fehlgeschlagen oder abgebrochen (z.B. Timeout) – Production wurde nicht angefasst*\nmain bleibt auf diesem Commit stehen, bis das Problem behoben ist. Jeder weitere Push (auch automerged Renovate-Updates) schlägt an derselben Stelle fehl, bis main wieder grün ist.\n*Repo:* ${{ github.repository }}\n*Commit:* <$COMMIT_URL|${{ github.sha }}>\n*Ausgelöst von:* ${{ github.actor }}\n*Workflow-Run:* <$RUN_URL|Details ansehen>\"}" \
+            "$SLACK_WEBHOOK_URL"
+
+  deploy-production:
+    runs-on: ubuntu-24.04
+    needs: [deploy-testing, playwright-tests]
+    if: success()
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install PHP and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'  # ADJUST: production PHP version
+          extensions: mbstring, intl
+
+      - name: Install Deployer
+        run: |
+          composer global require deployer/deployer:^8
+          export PATH="$HOME/.composer/vendor/bin:$PATH"
+
+      - name: SSH-Agent starten und Schlüssel hinzufügen
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: SSH konfigurieren
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: auth.json aus Secret schreiben
+        run: echo '${{ secrets.COMPOSER_AUTH_JSON }}' > auth.json
+
+      - name: Abhängigkeiten installieren
+        run: |
+          composer install --no-dev --no-ansi --no-interaction --no-scripts --prefer-dist --ignore-platform-reqs
+
+      - name: Deployment auf Produktion
+        run: |
+          dep deploy production -vvv
+
+  production-smoke-tests:
+    runs-on: ubuntu-24.04
+    needs: deploy-production
+    if: success()
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Browser-Binaries pro Playwright-Version cachen; bei einem Cache-Treffer
+      # fehlen nur die System-Pakete, die install-deps nachinstalliert.
+      - name: Playwright-Version ermitteln
+        id: playwright-version
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Playwright-Browser cachen
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.ImageOS }}-${{ steps.playwright-version.outputs.version }}-chromium
+
+      - name: Install Playwright Browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Playwright System Dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Wait for deployment
+        run: |
+          echo "Warte auf Production-Deployment-Verfügbarkeit..."
+          sleep 10
+
+          # Health check der Production-URL
+          ready=false
+          for i in {1..20}; do
+            if curl -f -s "${{ env.PRODUCTION_URL }}" > /dev/null; then
+              echo "Production-Environment ist verfügbar"
+              # Check auf TYPO3-spezifische Inhalte
+              if curl -s "${{ env.PRODUCTION_URL }}" | grep -q "typo3"; then
+                echo "TYPO3 ist vollständig geladen"
+                ready=true
+                break
+              fi
+            fi
+            echo "Warte auf Production-Environment... Versuch $i/20"
+            sleep 15
+          done
+
+          if [ "$ready" != "true" ]; then
+            echo "::error::Production-Environment war nach 20 Versuchen nicht erreichbar."
+            exit 1
+          fi
+
+      - name: Run Production Smoke tests
+        run: |
+          # Nur kritische Smoke Tests auf Production
+          npx playwright test tests/e2e/production-smoke.spec.ts --timeout=30000
+        env:
+          BASE_URL: ${{ env.PRODUCTION_URL }}
+          CI: true
+
+      - name: Upload Playwright Report
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: production-smoke-report
+          path: playwright-report/
+          retention-days: 30
+
+  rollback-on-failure:
+    runs-on: ubuntu-24.04
+    needs: [deploy-production, production-smoke-tests]
+    timeout-minutes: 15
+    # Eine reine Vergleichs-Bedingung ohne always()/failure()/success()/cancelled() wird von
+    # GitHub Actions implizit mit success() kombiniert - der Job würde also trotzdem übersprungen,
+    # sobald eine der needs-Abhängigkeiten nicht erfolgreich war. failure() hebt dieses implizite
+    # Gate auf; die Klammer dahinter sorgt weiterhin dafür, dass NUR das tatsächliche Scheitern von
+    # deploy-production/production-smoke-tests zählt - nicht auch das bloße failure() der gesamten
+    # vorgelagerten Job-Kette (deploy-testing/playwright-tests fehlgeschlagen -> production-Jobs nur
+    # "skipped", nicht "failure" -> Ausdruck bleibt false, kein Rollback).
+    if: failure() && (needs.deploy-production.result == 'failure' || needs.production-smoke-tests.result == 'failure')
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Install PHP and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'  # ADJUST: production PHP version
+          extensions: mbstring, intl
+
+      - name: Install Deployer
+        run: |
+          composer global require deployer/deployer:^8
+          export PATH="$HOME/.composer/vendor/bin:$PATH"
+
+      - name: SSH-Agent starten und Schlüssel hinzufügen
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: SSH konfigurieren
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Rollback Production Deployment
+        run: |
+          echo "⚠️  Production-Deploy oder Smoke Tests fehlgeschlagen! Führe Rollback durch..."
+          # rollback:if_live überspringt den Rollback, wenn der neue Release nie verlinkt wurde
+          dep rollback:if_live production -vvv
+
+      - name: Health-Check nach Rollback
+        id: post_rollback_health
+        run: |
+          echo "Prüfe, ob die zurückgerollte Production-Umgebung erreichbar ist..."
+          sleep 10
+
+          ready=false
+          for i in {1..10}; do
+            if curl -f -s "${{ env.PRODUCTION_URL }}" > /dev/null; then
+              if curl -s "${{ env.PRODUCTION_URL }}" | grep -q "typo3"; then
+                echo "Zurückgerollte Production-Umgebung ist erreichbar"
+                ready=true
+                break
+              fi
+            fi
+            echo "Warte auf Production-Environment nach Rollback... Versuch $i/10"
+            sleep 15
+          done
+
+          if [ "$ready" != "true" ]; then
+            echo "::error::Production ist auch nach dem Rollback nicht erreichbar - manuelles Eingreifen nötig!"
+            exit 1
+          fi
+
+      - name: Slack-Benachrichtigung
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "SLACK_WEBHOOK_URL ist nicht gesetzt - überspringe Benachrichtigung."
+            exit 0
+          fi
+
+          if [ "${{ steps.post_rollback_health.outcome }}" = "success" ]; then
+            STATUS="✅ Rollback erfolgreich – Production läuft wieder auf der vorherigen Version."
+          else
+            STATUS="🔴 Rollback fehlgeschlagen oder Production auch danach nicht erreichbar – *manuelles Eingreifen nötig!*"
+          fi
+
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          COMMIT_URL="${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
+          REPO_NAME="${{ github.event.repository.name }}"
+
+          curl -s -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"$REPO_NAME Deploy-Bot\",\"icon_emoji\":\":rotating_light:\",\"text\":\"*[$REPO_NAME] Production-Deployment fehlgeschlagen – automatischer Rollback ausgelöst*\n$STATUS\n*Repo:* ${{ github.repository }}\n*Commit:* <$COMMIT_URL|${{ github.sha }}>\n*Ausgelöst von:* ${{ github.actor }}\n*Workflow-Run:* <$RUN_URL|Details ansehen>\"}" \
+            "$SLACK_WEBHOOK_URL"
+
+  notify-production-cancelled:
+    runs-on: ubuntu-24.04
+    needs: [deploy-production, production-smoke-tests]
+    timeout-minutes: 5
+    # Hängt deploy-production oder production-smoke-tests bis zum timeout-minutes,
+    # meldet GitHub "cancelled" - rollback-on-failure greift dann bewusst nicht:
+    # ob Deployer vor oder nach deploy:symlink abgebrochen wurde, ist unklar, ein
+    # automatischer Rollback könnte also ein intaktes Release zurücksetzen. Statt-
+    # dessen nur alarmieren; ein abgebrochener Deploy hinterlässt zudem den Lock.
+    if: cancelled() && (needs.deploy-production.result == 'cancelled' || needs.production-smoke-tests.result == 'cancelled')
+    steps:
+      - name: Slack-Benachrichtigung
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "SLACK_WEBHOOK_URL ist nicht gesetzt - überspringe Benachrichtigung."
+            exit 0
+          fi
+
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          COMMIT_URL="${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
+          REPO_NAME="${{ github.event.repository.name }}"
+
+          curl -s -X POST -H 'Content-Type: application/json' \
+            -d "{\"username\":\"$REPO_NAME Deploy-Bot\",\"icon_emoji\":\":rotating_light:\",\"text\":\"*[$REPO_NAME] Production-Deployment abgebrochen (z.B. Timeout) – kein automatischer Rollback*\nBitte Production prüfen. Falls Deployer gesperrt ist: \`dep deploy:unlock production\`, bei Bedarf \`dep rollback:if_live production\`.\n*Repo:* ${{ github.repository }}\n*Commit:* <$COMMIT_URL|${{ github.sha }}>\n*Ausgelöst von:* ${{ github.actor }}\n*Workflow-Run:* <$RUN_URL|Details ansehen>\"}" \
+            "$SLACK_WEBHOOK_URL"

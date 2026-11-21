@@ -1,0 +1,4 @@
+interface:
+  display_name: "TYPO3 Skills Upstream Sync"
+  short_description: "Update local TYPO3 skills from upstream without duplicates"
+  default_prompt: "Use $typo3-skills-upstream-sync to compare the installed TYPO3 skills with the upstream plugins and update them without losing local decisions."

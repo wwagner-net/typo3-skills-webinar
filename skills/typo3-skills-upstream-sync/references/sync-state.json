@@ -1,0 +1,104 @@
+{
+  "skills_dir": "~/.claude/skills",
+  "agents_dir": "~/.claude/agents",
+  "last_sync": "2026-11-02",
+  "upstreams": [
+    {
+      "key": "integrator",
+      "url": "https://github.com/Starraider/ai-typo3-integrator-plugin.git",
+      "skills_path": "skills",
+      "last_synced_commit": "7b854ed8ed849592295813c863ae60941d3ab74d"
+    },
+    {
+      "key": "extension-developer",
+      "url": "https://github.com/Starraider/ai-typo3-extension-developer-plugin.git",
+      "skills_path": "skills",
+      "last_synced_commit": "40df26783d45f8c7b9d840e00caeee121234492d"
+    },
+    {
+      "key": "migrator",
+      "url": "https://github.com/Starraider/ai-typo3-migrator-plugin.git",
+      "skills_path": "skills",
+      "last_synced_commit": "d8505a1646b7cc07a4ccd4746492e27c09ef0cc3"
+    }
+  ],
+  "renames": {
+    "typo3-container": "typo3-ext-container",
+    "typo3-news-extension": "typo3-ext-news",
+    "typo3-site-config-sets": "typo3-site-sets"
+  },
+  "local_only": {
+    "typo3-elts-renovate": "own skill, not upstream",
+    "typo3-mont3-monitoring": "own skill, not upstream",
+    "typo3-renovate-optimization": "own skill, not upstream",
+    "typo3-renovate-troubleshooting": "own skill, not upstream",
+    "typo3-playwright-deploy-pipeline": "own skill, not upstream",
+    "typo3-mask-to-content-blocks": "own skill, not upstream",
+    "typo3-skill-author": "own meta skill (Wolfgang Wagner)",
+    "typo3-skills-upstream-sync": "own meta skill",
+    "typo3-mask-element-rebuild": "own skill, not upstream",
+    "typo3-ext-visual-editor": "own skill, not upstream",
+    "typo3-ext-autotranslate": "own skill, not upstream",
+    "typo3-matomo-cookieless": "own skill, not upstream",
+    "typo3-ext-mcp-server": "own skill, not upstream"
+  },
+  "decisions": {
+    "typo3-ext-container": {
+      "choice": "merged",
+      "note": "Upstream version (incl. container-guide.md and Content Blocks integration) plus: version switch table ContentAreaProcessor vs ContainerProcessor and default icon list in workflow steps 1/3/4; ContentAreaProcessor TypoScript and the four Bootstrap/Tailwind template variants (with f:render.record example) in patterns sections 6/7; checklist steps 7/8 mention both processors; two ContentAreaProcessor troubleshooting items in container-guide.md section 8; fixed dangling \"First Checks\" references. Verified against the b13/container README (2026-10-13). Re-apply after every upstream update."
+    },
+    "typo3-ext-news": {
+      "choice": "merged",
+      "note": "Upstream version plus, in references/workflow-details.md, a \"Project Defaults To Reuse\" section (PID constants, override template and partial file names such as CardLead/CardGrid/SidebarTrendingCard) and VRT tagged @vrt as mandatory for every visual change (set up via typo3-playwright-ddev if missing). Webinar copy (2026-11-21): the project defaults section is a fill-in table instead of one client's values."
+    },
+    "typo3-frontend-registration": {
+      "choice": "local",
+      "note": "Upstream cut SKILL.md 204 -> 64 lines and the workflow reference 253 -> 115 lines."
+    },
+    "typo3-tailwind-migration": {
+      "choice": "merged",
+      "note": "Upstream version plus \"Most important lesson\" box (VRT baselines first sprint), the concrete ddev exec --dir ... --grep @vrt command in step 4, and an \"Anti-patterns and critical gotchas\" top-5 section before the quality gates."
+    },
+    "typo3-content-blocks": {
+      "choice": "merged",
+      "note": "Upstream version plus a 'Content Blocks 2.4 Features' section in references/content-blocks-patterns.md (alias, SelectText, generate commands, site/siteSettings in previews, label keys, hideInUi), verified against the official 2.4 changelog. Re-apply that section if upstream still lacks it."
+    },
+    "typo3-v13-to-v14-upgrade": {
+      "choice": "merged",
+      "note": "Upstream version plus own sections: Mask hard blocker (extension inventory, hotspots, dependency readiness, checklist), Renovate pre-upgrade step 5 and Phase 5 cap check, Companion Skills. Re-apply these after every upstream update."
+    },
+    "typo3-ddev-vite": {
+      "choice": "merged",
+      "note": "Upstream version without the typo3-stylex references (description tail, troubleshooting sentence, README link) because typo3-stylex is not installed; description ends with the older typo3-sitepackage hint instead."
+    },
+    "typo3-favicon-manifest": {
+      "choice": "local",
+      "note": "Own addition (2026-10-06): static asset route for /favicon.ico (TYPO3 v13.3+ route type asset) in description, SKILL.md section and implementation-patterns.md, plus verification step. Upstream lacks it."
+    },
+    "typo3-stylex": {
+      "choice": "skipped",
+      "note": "Not installed (2026-10-13): niche skom/stylex-connector skill; install only when a project uses StyleX. Remove the typo3-content-blocks README link too if upstream re-adds it. Same for the typo3-form-yaml README related-skills line. Still skipped on 2026-11-02 after the upstream rewrite (now generic StyleX/Vite pipeline plus token/recipe authoring, companion of typo3-astryx)."
+    },
+    "typo3-form-yaml": {
+      "choice": "merged",
+      "note": "Upstream version (2026-10-19: security, multi-step, localisation, email templates, styling references) without the README related-skills line for typo3-stylex, because typo3-stylex is not installed. StyleX content in form-styling.md stays. Plus local v14 upgrade knowledge (2026-11-02, verified against the 14.3.10 core changelogs and EXT:form source): new references/upgrade-migration.md (inventory, form:definition:transfer with --move because a copy appends _1 to the identifier and changes the form ID, JSON vs YAML comparison, TypoScript yamlConfigurations -> form sets incl. merge order, legacy -> v14 markup table, checkbox contrast, third-party elements relying on templateVariant such as bw-captcha 5.4.3, further deprecations, verification checklist); SKILL.md description, intro storage rule, step 1 upgrade paragraph, step 2 honeypot note (Important-101562) and reference list; form-security.md section 1.3 split into 14.3.x+ and older; typo3-v14-form-patterns.md version gate with storage choice, TypoScript deprecation, transfer CLI and three changelog sources; README use case and link; eval upgrade-filemount-form. Re-apply after every upstream update."
+    },
+    "typo3-astryx": {
+      "choice": "skipped",
+      "note": "Not installed (2026-11-02): part of the Astryx workflow (skom/typo3-astryx, StyleX Connector, TYPO3 14.3, blocks on Fluid Styled Content); install together with typo3-stylex only when a project uses Astryx."
+    },
+    "typo3-design-system-extract": {
+      "choice": "skipped",
+      "note": "Not installed (2026-11-02): part of the Astryx workflow (skom/typo3-astryx, StyleX Connector, TYPO3 14.3, blocks on Fluid Styled Content); install together with typo3-stylex only when a project uses Astryx. Shares the handoff-v1 validator script (stdlib only, reviewed 2026-11-02)."
+    },
+    "typo3-component-analyze": {
+      "choice": "skipped",
+      "note": "Not installed (2026-11-02): part of the Astryx workflow (skom/typo3-astryx, StyleX Connector, TYPO3 14.3, blocks on Fluid Styled Content); install together with typo3-stylex only when a project uses Astryx. Shares the handoff-v1 validator script (stdlib only, reviewed 2026-11-02)."
+    },
+    "typo3-component-build": {
+      "choice": "skipped",
+      "note": "Not installed (2026-11-02): part of the Astryx workflow (skom/typo3-astryx, StyleX Connector, TYPO3 14.3, blocks on Fluid Styled Content); install together with typo3-stylex only when a project uses Astryx. Shares the handoff-v1 validator script (stdlib only, reviewed 2026-11-02)."
+    }
+  },
+  "generalised_for_sharing": "2026-11-21: client names, hosts and personal workflows removed; VRT tag renamed from @stitch-vrt to @vrt in ext-news, playwright-workflow and playwright-ddev. Re-apply when merging upstream."
+}

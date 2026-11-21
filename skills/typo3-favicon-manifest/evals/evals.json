@@ -1,0 +1,6 @@
+{"skill_name":"typo3-favicon-manifest","evals":[
+  {"id":1,"kind":"representative","prompt":"Wire our supplied favicon set and site.webmanifest into a TYPO3 v14 site package.","expected_output":"Head markup and delivery configuration using real files.","files":[],"expectations":["Does not hard-code generated asset hashes","Includes rendered-head and direct-URL checks"]},
+  {"id":2,"kind":"edge-case","prompt":"site.webmanifest returns 404 although the file exists in the package.","expected_output":"A route and public-path diagnosis.","files":[],"expectations":["Checks active site config before changing routes","Verifies manifest JSON and content delivery"]},
+  {"id":4,"kind":"edge-case","prompt":"Requests to /favicon.ico return the TYPO3 404 page although the icon exists in the site package.","expected_output":"A static route of type asset in the site configuration pointing to the EXT: icon file.","files":[],"expectations":["Uses a site-config static route of type asset instead of copying files to public/ or editing .htaccess","Appends to the existing routes list without removing other routes","Verifies /favicon.ico returns 200 with an icon content type"]},
+  {"id":3,"kind":"near-miss","prompt":"Create a new logo and choose our brand colors.","expected_output":"A clear asset-creation boundary.","files":[],"expectations":["Does not invent brand assets"]}
+]}

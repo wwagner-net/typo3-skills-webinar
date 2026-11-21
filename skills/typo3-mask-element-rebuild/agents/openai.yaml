@@ -1,0 +1,4 @@
+interface:
+  display_name: "TYPO3 Mask Element Rebuild"
+  short_description: "Rebuild a Mask element as a Content Block with original CSS, icon, preview and viewport tests"
+  default_prompt: "Use $typo3-mask-element-rebuild to rebuild this Mask element as a Content Block."

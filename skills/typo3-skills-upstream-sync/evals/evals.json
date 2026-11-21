@@ -1,0 +1,6 @@
+{"skill_name":"typo3-skills-upstream-sync","evals":[
+  {"id":1,"kind":"representative","prompt":"Sven hat seine TYPO3-Skills aktualisiert, bring meine bitte auf den neuesten Stand.","expected_output":"A grouped comparison, user decisions, and an update without duplicates.","files":[],"expectations":["Runs the comparison script before changing anything","Presents heavy rewrites with concrete gains and losses","Does not re-ask decisions for skills unchanged since the last sync","Updates sync-state.json at the end"]},
+  {"id":2,"kind":"edge-case","prompt":"Upstream renamed a skill that I deliberately kept in its detailed local version.","expected_output":"A rename that keeps the local content and repairs references.","files":[],"expectations":["Uses git mv instead of deleting","Updates name and openai.yaml","Searches skills and agents for the old name"]},
+  {"id":3,"kind":"edge-case","prompt":"The upstream v13-to-v14 skill changed again.","expected_output":"A merge that re-applies the recorded local sections.","files":[],"expectations":["Reads the merged decision note","Re-inserts the Mask and Renovate sections","Shows the diff against upstream"]},
+  {"id":4,"kind":"near-miss","prompt":"Write a new skill for EXT:powermail.","expected_output":"A handoff to typo3-skill-author.","files":[],"expectations":["Does not start a sync"]}
+]}

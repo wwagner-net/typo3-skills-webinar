@@ -1,0 +1,20 @@
+{
+	"name": "example-e2e-tests",
+	"version": "1.0.0",
+	"description": "End-to-end tests for TYPO3 project",
+	"scripts": {
+		"test": "playwright test",
+		"test:smoke": "playwright test tests/e2e/smoke.spec.ts",
+		"test:ci": "playwright test tests/e2e/smoke.spec.ts --timeout=30000",
+		"test:production": "playwright test tests/e2e/production-smoke.spec.ts --timeout=20000",
+		"test:headed": "playwright test --headed",
+		"test:debug": "playwright test --debug",
+		"test:ui": "playwright test --ui",
+		"report": "playwright show-report",
+		"rollback:production": "dep rollback:if_live production",
+		"rollback:testing": "dep rollback:if_live testing"
+	},
+	"devDependencies": {
+		"@playwright/test": "latest"
+	}
+}

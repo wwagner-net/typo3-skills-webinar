@@ -1,0 +1,4 @@
+interface:
+  display_name: "TYPO3 Matomo Cookieless"
+  short_description: "Self-hosted Matomo without cookies for TYPO3 v12-v14"
+  default_prompt: "Use $typo3-matomo-cookieless to set up cookieless Matomo tracking for this TYPO3 site."
