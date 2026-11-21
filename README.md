@@ -14,7 +14,6 @@ The repository is private; webinar participants receive an invitation to their G
 git clone https://github.com/wwagner-net/typo3-skills-webinar.git
 cd typo3-skills-webinar
 
-
 # personal skills, available in every project
 mkdir -p ~/.claude/skills
 cp -R skills/typo3-* ~/.claude/skills/
