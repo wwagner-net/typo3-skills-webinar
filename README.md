@@ -8,8 +8,6 @@ German installation and usage guide: [ANLEITUNG.md](ANLEITUNG.md)
 
 ## Quick start
 
-The repository is private; webinar participants receive an invitation to their GitHub account.
-
 ```bash
 git clone https://github.com/wwagner-net/typo3-skills-webinar.git
 cd typo3-skills-webinar
